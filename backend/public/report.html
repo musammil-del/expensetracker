@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>รายงาน | BudgetFlow</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">BudgetFlow</div>
+      <nav class="nav">
+        <a href="dashboard.html">ภาพรวม</a>
+        <a href="transaction.html">รายการ</a>
+        <a href="report.html">รายงาน</a>
+        <a href="category.html">หมวดหมู่</a>
+        <a href="#" onclick="logout()">ออกจากระบบ</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <h1>รายงานสรุป</h1>
+          <p class="sub">ดูภาพรวมตามช่วงเวลาที่คุณเลือก</p>
+        </div>
+      </header>
+
+      <section class="card">
+        <form id="filter" style="grid-template-columns: 1fr 1fr auto; align-items: end">
+          <label>
+            ตั้งแต่
+            <input type="date" id="start">
+          </label>
+          <label>
+            ถึง
+            <input type="date" id="end">
+          </label>
+          <button type="submit">แสดงรายงาน</button>
+        </form>
+      </section>
+
+      <section class="grid" style="margin-top: 18px">
+        <article class="card">
+          <div class="label">รายรับ</div>
+          <div id="income" class="amount income">฿0.00</div>
+        </article>
+        <article class="card">
+          <div class="label">รายจ่าย</div>
+          <div id="expense" class="amount expense">฿0.00</div>
+        </article>
+        <article class="card">
+          <div class="label">คงเหลือ</div>
+          <div id="balance" class="amount">฿0.00</div>
+        </article>
+      </section>
+
+      <section class="card" style="margin-top: 18px">
+        <h2>ยอดรวมตามหมวดหมู่</h2>
+        <div id="chart"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const now = new Date();
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    start.value = firstDay.toISOString().slice(0, 10);
+    end.value = now.toISOString().slice(0, 10);
+
+    async function load() {
+      const report = await getJson(
+        `/report/${userId()}?start=${start.value}&end=${end.value}`
+      );
+
+      income.textContent = money(report.total_income);
+      expense.textContent = money(report.total_expense);
+      balance.textContent = money(report.balance);
+
+      const maximum = Math.max(...report.chart.map(item => Number(item.total)), 1);
+
+      chart.innerHTML = report.chart.map(item => `
+        <div>
+          <strong>${escapeHtml(item.category_name)}</strong>
+          <span class="sub">${money(item.total)}</span>
+          <div class="bar">
+            <span style="width: ${Number(item.total) / maximum * 100}%"></span>
+          </div>
+        </div>
+      `).join('') || '<p class="empty">ไม่พบข้อมูลในช่วงเวลานี้</p>';
+    }
+
+    filter.addEventListener('submit', event => {
+      event.preventDefault();
+      load();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      load().catch(() => {
+        chart.innerHTML = '<p class="empty">โหลดรายงานไม่สำเร็จ</p>';
+      });
+    });
+  </script>
+</body>
+</html>

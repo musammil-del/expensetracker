@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>รายการ | BudgetFlow</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">BudgetFlow</div>
+      <nav class="nav">
+        <a href="dashboard.html">ภาพรวม</a>
+        <a href="transaction.html">รายการ</a>
+        <a href="report.html">รายงาน</a>
+        <a href="category.html">หมวดหมู่</a>
+        <a href="#" onclick="logout()">ออกจากระบบ</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <h1>จัดการรายการ</h1>
+          <p class="sub">เพิ่ม แก้ไข หรือลบรายรับและรายจ่าย</p>
+        </div>
+      </header>
+
+      <div class="grid two">
+        <section class="card">
+          <h2 id="formTitle">เพิ่มรายการใหม่</h2>
+
+          <form id="transactionForm" style="margin-top: 16px">
+            <label>
+              ประเภท
+              <select name="type" id="type">
+                <option value="expense">รายจ่าย</option>
+                <option value="income">รายรับ</option>
+              </select>
+            </label>
+
+            <label>
+              หมวดหมู่
+              <input
+                id="categoryName"
+                list="categoryOptions"
+                placeholder="พิมพ์หรือเลือกหมวดหมู่ เช่น อาหาร"
+                required
+              >
+              <datalist id="categoryOptions"></datalist>
+              <input type="hidden" name="category_id" id="categoryId">
+            </label>
+
+            <label>
+              จำนวนเงิน
+              <input type="number" name="amount" min="0.01" step="0.01" required>
+            </label>
+
+            <label>
+              วันที่
+              <input type="date" name="transaction_date" id="date" required>
+            </label>
+
+            <label>
+              รายละเอียด
+              <textarea name="description" placeholder="เช่น ค่าอาหารกลางวัน"></textarea>
+            </label>
+
+            <div class="actions">
+              <button type="submit">บันทึกรายการ</button>
+              <button type="button" id="cancel" class="secondary hidden">ยกเลิก</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>รายการทั้งหมด</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>วันที่</th>
+                  <th>รายละเอียด</th>
+                  <th>จำนวน</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="list"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    let all = [];
+    let categoryData = [];
+    let editing = null;
+
+    date.value = new Date().toISOString().slice(0, 10);
+
+    async function load() {
+      all = await getJson('/transactions/' + userId());
+
+      list.innerHTML = all.map(item => `
+        <tr>
+          <td>${new Date(item.transaction_date).toLocaleDateString('th-TH')}</td>
+          <td>
+            ${escapeHtml(item.description || item.category_name)}
+            <br>
+            <small>${escapeHtml(item.category_name)}</small>
+          </td>
+          <td class="${item.type}">
+            ${item.type === 'income' ? '+' : '-'}${money(item.amount)}
+          </td>
+          <td>
+            <button class="secondary" onclick="editItem(${item.transaction_id})">แก้ไข</button>
+            <button class="danger" onclick="removeItem(${item.transaction_id})">ลบ</button>
+          </td>
+        </tr>
+      `).join('') || `
+        <tr>
+          <td colspan="4" class="empty">ยังไม่มีรายการ</td>
+        </tr>
+      `;
+    }
+
+    async function categories() {
+      categoryData = await getCategories();
+
+      categoryOptions.innerHTML = categoryData.map(item => `
+        <option value="${escapeHtml(item.category_name)}">
+      `).join('');
+    }
+
+    async function getCategoryId() {
+      const categoryName = categoryNameInput.value.trim();
+      const type = transactionForm.type.value;
+      let selectedCategory = categoryData.find(item =>
+        item.category_name.toLowerCase() === categoryName.toLowerCase() && item.type === type
+      );
+
+      if (!selectedCategory) {
+        const response = await fetch('/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category_name: categoryName, type })
+        });
+
+        if (!response.ok) throw new Error('ไม่สามารถสร้างหมวดหมู่ได้');
+
+        const result = await response.json();
+        selectedCategory = { category_id: result.category_id, category_name: categoryName, type };
+        categoryData.push(selectedCategory);
+        await categories();
+      }
+
+      return selectedCategory.category_id;
+    }
+
+    function editItem(id) {
+      editing = all.find(item => item.transaction_id === id);
+
+      transactionForm.type.value = editing.type;
+      categoryNameInput.value = editing.category_name;
+      transactionForm.amount.value = editing.amount;
+      transactionForm.transaction_date.value = String(editing.transaction_date).slice(0, 10);
+      transactionForm.description.value = editing.description || '';
+      formTitle.textContent = 'แก้ไขรายการ';
+      cancel.classList.remove('hidden');
+    }
+
+    async function removeItem(id) {
+      if (!confirm('ต้องการลบรายการนี้หรือไม่?')) return;
+
+      await fetch('/transactions/' + id, { method: 'DELETE' });
+      load();
+    }
+
+    cancel.onclick = () => {
+      editing = null;
+      transactionForm.reset();
+      date.value = new Date().toISOString().slice(0, 10);
+      formTitle.textContent = 'เพิ่มรายการใหม่';
+      cancel.classList.add('hidden');
+    };
+
+    transactionForm.addEventListener('submit', async event => {
+      event.preventDefault();
+
+      const body = {
+        ...Object.fromEntries(new FormData(transactionForm)),
+        user_id: userId(),
+        category_id: await getCategoryId()
+      };
+
+      await fetch(
+        editing ? '/transactions/' + editing.transaction_id : '/transactions',
+        {
+          method: editing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }
+      );
+
+      cancel.click();
+      load();
+    });
+
+    const categoryNameInput = document.getElementById('categoryName');
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await categories();
+        await load();
+      } catch (error) {
+        list.innerHTML = `
+          <tr>
+            <td colspan="4" class="empty">โหลดข้อมูลไม่สำเร็จ</td>
+          </tr>
+        `;
+      }
+    });
+  </script>
+</body>
+</html>

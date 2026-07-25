@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>หมวดหมู่ | BudgetFlow</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">BudgetFlow</div>
+      <nav class="nav">
+        <a href="dashboard.html">ภาพรวม</a>
+        <a href="transaction.html">รายการ</a>
+        <a href="report.html">รายงาน</a>
+        <a href="category.html">หมวดหมู่</a>
+        <a href="#" onclick="logout()">ออกจากระบบ</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <h1>หมวดหมู่</h1>
+          <p class="sub">สร้างหมวดหมู่สำหรับจัดระเบียบรายการ</p>
+        </div>
+      </header>
+
+      <div class="grid two">
+        <section class="card">
+          <h2 id="title">เพิ่มหมวดหมู่</h2>
+
+          <form id="form" style="margin-top: 16px">
+            <label>
+              ชื่อหมวดหมู่
+              <input name="category_name" required placeholder="เช่น อาหาร">
+            </label>
+
+            <label>
+              ประเภท
+              <select name="type">
+                <option value="expense">รายจ่าย</option>
+                <option value="income">รายรับ</option>
+              </select>
+            </label>
+
+            <div class="actions">
+              <button type="submit">บันทึก</button>
+              <button type="button" class="secondary hidden" id="cancel">ยกเลิก</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>หมวดหมู่ทั้งหมด</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ชื่อหมวดหมู่</th>
+                  <th>ประเภท</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="list"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    let data = [];
+    let editing;
+
+    async function load() {
+      data = await getCategories();
+
+      list.innerHTML = data.map(item => `
+        <tr>
+          <td>${escapeHtml(item.category_name)}</td>
+          <td>
+            <span class="badge ${item.type}">
+              ${item.type === 'income' ? 'รายรับ' : 'รายจ่าย'}
+            </span>
+          </td>
+          <td>
+            <button class="secondary" onclick="edit(${item.category_id})">แก้ไข</button>
+            <button class="danger" onclick="del(${item.category_id})">ลบ</button>
+          </td>
+        </tr>
+      `).join('') || `
+        <tr>
+          <td colspan="3" class="empty">ยังไม่มีหมวดหมู่</td>
+        </tr>
+      `;
+    }
+
+    function edit(id) {
+      editing = data.find(item => item.category_id === id);
+      form.category_name.value = editing.category_name;
+      form.type.value = editing.type;
+      title.textContent = 'แก้ไขหมวดหมู่';
+      cancel.classList.remove('hidden');
+    }
+
+    async function del(id) {
+      if (!confirm('ต้องการลบหมวดหมู่นี้หรือไม่?')) return;
+
+      await fetch('/categories/' + id, { method: 'DELETE' });
+      load();
+    }
+
+    cancel.onclick = () => {
+      editing = null;
+      form.reset();
+      title.textContent = 'เพิ่มหมวดหมู่';
+      cancel.classList.add('hidden');
+    };
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+
+      const url = editing
+        ? '/categories/' + editing.category_id
+        : '/categories';
+
+      await fetch(url, {
+        method: editing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form)))
+      });
+
+      cancel.click();
+      load();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      load().catch(() => {
+        list.innerHTML = `
+          <tr>
+            <td colspan="3" class="empty">โหลดข้อมูลไม่สำเร็จ</td>
+          </tr>
+        `;
+      });
+    });
+  </script>
+</body>
+</html>

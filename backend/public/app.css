@@ -1,0 +1,315 @@
+:root {
+  --navy: #172554;
+  --blue: #2563eb;
+  --ink: #172033;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --bg: #f8fafc;
+  --card: #fff;
+  --green: #16a34a;
+  --red: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font: 15px/1.5 "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  padding: 28px 16px;
+  color: #dbeafe;
+  background: var(--navy);
+}
+
+.brand {
+  margin: 0 10px 32px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.nav a {
+  display: block;
+  padding: 11px 12px;
+  margin: 4px 0;
+  color: #cbd5e1;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.nav a:hover,
+.nav a.active {
+  color: #fff;
+  background: #2563eb;
+}
+
+.main {
+  width: 100%;
+  max-width: 1200px;
+  padding: 34px;
+  margin: auto;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.grid.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.card {
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 6px #0f172a08;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.amount {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 750;
+}
+
+.income {
+  color: var(--green);
+}
+
+.expense {
+  color: var(--red);
+}
+
+form {
+  display: grid;
+  gap: 14px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+}
+
+textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--blue);
+  border: 0;
+  border-radius: 7px;
+}
+
+button:hover,
+.button:hover {
+  background: #1d4ed8;
+}
+
+.danger {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.secondary {
+  color: #334155;
+  background: #e2e8f0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 12px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.badge.income {
+  background: #dcfce7;
+}
+
+.badge.expense {
+  background: #fee2e2;
+}
+
+.bar {
+  height: 10px;
+  margin: 7px 0 16px;
+  overflow: hidden;
+  background: #e2e8f0;
+  border-radius: 99px;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: inherit;
+}
+
+.empty {
+  padding: 28px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hidden {
+  display: none;
+}
+
+.auth {
+  display: grid;
+  min-height: 100vh;
+  padding: 24px;
+  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+  place-items: center;
+}
+
+.auth-card {
+  width: min(430px, 100%);
+  padding: 32px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px #1e3a8a1c;
+}
+
+.auth-card h1 {
+  margin-bottom: 6px;
+}
+
+.auth-card p {
+  color: var(--muted);
+}
+
+.auth-card button {
+  width: 100%;
+}
+
+.message {
+  min-height: 20px;
+  color: var(--red);
+}
+
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    padding: 16px;
+  }
+
+  .brand {
+    margin: 0 8px 10px;
+  }
+
+  .nav {
+    display: flex;
+    gap: 5px;
+    overflow: auto;
+  }
+
+  .nav a {
+    white-space: nowrap;
+  }
+
+  .main {
+    padding: 22px 16px;
+  }
+
+  .grid,
+  .grid.two {
+    grid-template-columns: 1fr;
+  }
+
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

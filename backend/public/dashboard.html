@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ภาพรวม | BudgetFlow</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">BudgetFlow</div>
+      <nav class="nav">
+        <a href="dashboard.html">ภาพรวม</a>
+        <a href="transaction.html">รายการ</a>
+        <a href="report.html">รายงาน</a>
+        <a href="category.html">หมวดหมู่</a>
+        <a href="#" onclick="logout()">ออกจากระบบ</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <h1>สวัสดี, <span id="name">ผู้ใช้</span></h1>
+          <p class="sub">สรุปการเงินของคุณ</p>
+        </div>
+        <a class="button" href="transaction.html">+ เพิ่มรายการ</a>
+      </header>
+
+      <section class="grid">
+        <article class="card">
+          <div class="label">รายรับทั้งหมด</div>
+          <div id="income" class="amount income">฿0.00</div>
+        </article>
+        <article class="card">
+          <div class="label">รายจ่ายทั้งหมด</div>
+          <div id="expense" class="amount expense">฿0.00</div>
+        </article>
+        <article class="card">
+          <div class="label">คงเหลือ</div>
+          <div id="balance" class="amount">฿0.00</div>
+        </article>
+      </section>
+
+      <section class="card" style="margin-top: 18px">
+        <div class="page-head">
+          <div>
+            <h2>รายการล่าสุด</h2>
+            <p class="sub">5 รายการล่าสุดของคุณ</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>วันที่</th>
+                <th>รายการ</th>
+                <th>หมวดหมู่</th>
+                <th>ประเภท</th>
+                <th>จำนวนเงิน</th>
+              </tr>
+            </thead>
+            <tbody id="recent"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('name').textContent =
+        localStorage.getItem('expenseUserName') || 'ผู้ใช้';
+
+      try {
+        const [summary, items] = await Promise.all([
+          getJson('/dashboard/' + userId()),
+          getJson('/transactions/' + userId())
+        ]);
+
+        income.textContent = money(summary.income);
+        expense.textContent = money(summary.expense);
+        balance.textContent = money(summary.balance);
+
+        recent.innerHTML = items.slice(0, 5).map(item => `
+          <tr>
+            <td>${new Date(item.transaction_date).toLocaleDateString('th-TH')}</td>
+            <td>${escapeHtml(item.description || '-')}</td>
+            <td>${escapeHtml(item.category_name)}</td>
+            <td>
+              <span class="badge ${item.type}">
+                ${item.type === 'income' ? 'รายรับ' : 'รายจ่าย'}
+              </span>
+            </td>
+            <td class="${item.type}">${money(item.amount)}</td>
+          </tr>
+        `).join('') || `
+          <tr>
+            <td colspan="5" class="empty">ยังไม่มีรายการ</td>
+          </tr>
+        `;
+      } catch (error) {
+        recent.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty">โหลดข้อมูลไม่สำเร็จ</td>
+          </tr>
+        `;
+      }
+    });
+  </script>
+</body>
+</html>
